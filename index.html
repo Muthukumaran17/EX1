@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Simple Polling App</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    .option { margin: 10px 0; }
+    button { padding: 5px 10px; }
+  </style>
+</head>
+<body>
+  <h1 id="question">Loading poll...</h1>
+  <div id="options"></div>
+  <h2>Results:</h2>
+  <ul id="results"></ul>
+
+  <script>
+    const API_URL = "http://localhost:4000";
+
+    async function loadPoll() {
+      const res = await fetch(`${API_URL}/poll`);
+      const poll = await res.json();
+
+      document.getElementById('question').textContent = poll.question;
+
+      const optionsDiv = document.getElementById('options');
+      optionsDiv.innerHTML = "";
+
+      poll.options.forEach((opt, idx) => {
+        const optionDiv = document.createElement('div');
+        optionDiv.className = 'option';
+
+        const btn = document.createElement('button');
+        btn.textContent = `Vote for "${opt}"`;
+        btn.onclick = () => vote(idx);
+
+        optionDiv.appendChild(btn);
+        optionsDiv.appendChild(optionDiv);
+      });
+
+      showResults(poll.votes, poll.options);
+    }
+
+    async function vote(optionIndex) {
+      const res = await fetch(`${API_URL}/vote`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ optionIndex })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        alert(data.message);
+        loadPoll();
+      } else {
+        alert("Failed to vote.");
+      }
+    }
+
+    function showResults(votes, options) {
+      const resultsUl = document.getElementById('results');
+      resultsUl.innerHTML = "";
+      options.forEach((opt, idx) => {
+        const li = document.createElement('li');
+        li.textContent = `${opt}: ${votes[idx]} votes`;
+        resultsUl.appendChild(li);
+      });
+    }
+
+    loadPoll();
+  </script>
+</body>
+</html>
